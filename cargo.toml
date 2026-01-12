@@ -39,6 +39,7 @@ dhat = "0.3.2"
 reqwest = { version = "0.12" }
 rayon = "1.7.0"
 bitvec = "1.0.1"
+md5 = "0.8.0"
 
 # link ndarray statically against MKL, should be viable for most systems 
 ndarray = "0.17.1"
