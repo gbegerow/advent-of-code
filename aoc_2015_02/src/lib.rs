@@ -28,7 +28,7 @@ pub fn aoc_2015_02_b(input: &str) -> usize {
         let w = parts.next().unwrap();
         let h = parts.next().unwrap();
 
-        let mut sides = vec![l,w,h];
+        let mut sides = [l,w,h];
         sides.sort_unstable();
 
         let perimeter = 2 * (sides[0] + sides[1]);
