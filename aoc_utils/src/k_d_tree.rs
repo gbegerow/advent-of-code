@@ -205,7 +205,7 @@ impl IKdTree3d {
             stack.push(StackEntry(start, mid, next_axis, left_aabb,  Some(node_index)));
         }
 
-        dbg!(Self { nodes, points, indices, leaf_size })
+        Self { nodes, points, indices, leaf_size }
     }
 
     /// AABB range query
@@ -291,7 +291,7 @@ impl IKdTree3d {
         while let Some(i) = stack.pop() {
             let n = &self.nodes[i];
 
-            println!("Looking for nearest from {} visiting node {}: {:?}", q, i, n);
+            // println!("Looking for nearest from {} visiting node {}: {:?}", q, i, n);
             // Cheap pruning by AABB distance
             if n.aabb.is_empty() || aabb_sqr_dist_i64(&n.aabb, q) >= best_d2 {
                 continue;
@@ -299,7 +299,7 @@ impl IKdTree3d {
 
             // inside leaf, just search all points
             if n.end - n.start <= self.leaf_size {
-                println!("  Leaf node, scanning points {} to {}: {:?} - {:?}", n.start, n.end, self.points[self.indices[n.start]], self.points[self.indices[n.end - 1]]);
+                // println!("  Leaf node, scanning points {} to {}: {:?} - {:?}", n.start, n.end, self.points[self.indices[n.start]], self.points[self.indices[n.end - 1]]);
                 for &idx in &self.indices[n.start..n.end] {
                     let d2 = sqr_dist_i64(self.points[idx], q);
                     println!("  Leaf point {:?} idx {} d2 {} best_d2 {}", self.points[idx], idx, d2, best_d2);
