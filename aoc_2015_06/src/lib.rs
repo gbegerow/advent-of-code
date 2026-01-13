@@ -79,7 +79,7 @@ const LIGHT_OFF_COLOR: u32 = 0x000000; // Black
 #[tracing::instrument]
 pub fn aoc_2015_06_a(input: &str) -> usize {
 
-    let buff_size = 1000;65
+    let buff_size = 1000;
     #[cfg(feature = "viz")]
     let mut window = initialize_window(buff_size, buff_size);
 
