@@ -34,16 +34,8 @@ fn initialize_window(width: usize, height: usize) -> Window {
 }
 
 #[cfg(feature = "viz")]
-fn update_window(window: &mut Window, grid: &[Vec<u32>]) {
-    let width = grid.len();
-    let height = grid[0].len();
-    let mut buffer = vec![0u32; width * height];
-    for x in 0..width {
-        for y in 0..height {
-            buffer[y * width + x] = grid[x][y];
-        }
-    }
-    window.update_with_buffer(&buffer, width, height).unwrap();
+fn update_window(window: &mut Window, grid: &[u32], width: usize, height: usize) {
+    window.update_with_buffer(grid, width, height).unwrap();
 }
 
 fn parse_instructions(input: &str) -> Vec<Instruction> {
@@ -77,14 +69,16 @@ const LIGHT_ON_COLOR: u32 = 0xFFFFFF; // White
 const LIGHT_OFF_COLOR: u32 = 0x000000; // Black
 
 #[tracing::instrument]
+#[warn(clippy::needless_range_loop)] // explicit coords communicate intent better here
 pub fn aoc_2015_06_a(input: &str) -> usize {
 
-    let buff_size = 1000;
+    let width = 1000;
+    let height = 1000;
     #[cfg(feature = "viz")]
-    let mut window = initialize_window(buff_size, buff_size);
+    let mut window = initialize_window(width, height);
 
 
-    let mut grid = vec![vec![0u32; buff_size]; buff_size];
+    let mut grid = vec![0u32; width * height];
     let instructions = parse_instructions(input);
 
         // execute instructions
@@ -96,26 +90,27 @@ pub fn aoc_2015_06_a(input: &str) -> usize {
         // decide outside of loop which instruction to execute, even if it repeats code
         match instr {
             Instruction::TurnOn(rect) => {
-                for x in rect.x1..=rect.x2 {
-                    for y in rect.y1..=rect.y2 {
-                        grid[x][y] = LIGHT_ON_COLOR;
+                for y in rect.y1..=rect.y2 {
+                    for x in rect.x1..=rect.x2 {
+                        grid[y * width + x] = LIGHT_ON_COLOR;
                     }
                 }
             }
             Instruction::TurnOff(rect) => {
-                for x in rect.x1..=rect.x2 {
-                    for y in rect.y1..=rect.y2 {
-                        grid[x][y] = LIGHT_OFF_COLOR;
+                for y in rect.y1..=rect.y2 {
+                    for x in rect.x1..=rect.x2 {
+                        grid[y * width + x] = LIGHT_OFF_COLOR;
                     }
                 }
             }
             Instruction::Toggle(rect) => {
-                for x in rect.x1..=rect.x2 {
-                    for y in rect.y1..=rect.y2 {
-                        if grid[x][y] == LIGHT_ON_COLOR {
-                            grid[x][y] = LIGHT_OFF_COLOR;
+                for y in rect.y1..=rect.y2 {
+                    for x in rect.x1..=rect.x2 {
+                        let idx = y * width + x;
+                        if grid[idx] == LIGHT_ON_COLOR {
+                            grid[idx] = LIGHT_OFF_COLOR;
                         } else {
-                            grid[x][y] = LIGHT_ON_COLOR;
+                            grid[idx] = LIGHT_ON_COLOR;
                         }
                     }
                 }
@@ -123,26 +118,28 @@ pub fn aoc_2015_06_a(input: &str) -> usize {
         }
 
         #[cfg(feature = "viz")]
-        update_window(&mut window, &grid);
+        update_window(&mut window, &grid, width, height);
     }
     // count lights that are on
     grid.iter()
-        .map(|row| row.iter().filter(|&&light| light == LIGHT_ON_COLOR).count())
-        .sum()
+        .filter(|&&light| light == LIGHT_ON_COLOR)
+        .count()
 }
 
 
 const LIGHT_BRIGHTNESS_INCREMENT: u32 = 0x010101;
 #[tracing::instrument]
+#[warn(clippy::needless_range_loop)] // explicit coords communicate intent better here
 pub fn aoc_2015_06_b(input: &str) -> usize {
 
-    let buff_size = 1000;
+    let width = 1000;
+    let height = 1000;
 
     #[cfg(feature = "viz")]
-    let mut window = initialize_window(buff_size, buff_size);
+    let mut window = initialize_window(width, height);
 
 
-    let mut grid = vec![vec![0u32; buff_size]; buff_size];
+    let mut grid = vec![0u32; width * height];
     let instructions = parse_instructions(input);
 
         // execute instructions
@@ -155,34 +152,34 @@ pub fn aoc_2015_06_b(input: &str) -> usize {
         // we might reach 0xFF let see what happens
         match instr {
             Instruction::TurnOn(rect) => {
-                for x in rect.x1..=rect.x2 {
-                    for y in rect.y1..=rect.y2 {
-                        grid[x][y] += LIGHT_BRIGHTNESS_INCREMENT;
+                for y in rect.y1..=rect.y2 {
+                    for x in rect.x1..=rect.x2 {
+                        grid[y * width + x] += LIGHT_BRIGHTNESS_INCREMENT;
                     }
                 }
             }
             Instruction::TurnOff(rect) => {
-                for x in rect.x1..=rect.x2 {
-                    for y in rect.y1..=rect.y2 {
-                        grid[x][y] =grid[x][y].saturating_sub(LIGHT_BRIGHTNESS_INCREMENT);
+                for y in rect.y1..=rect.y2 {
+                    for x in rect.x1..=rect.x2 {
+                        grid[y * width + x] = grid[y * width + x].saturating_sub(LIGHT_BRIGHTNESS_INCREMENT);
                     }
                 }
             }
             Instruction::Toggle(rect) => {
-                for x in rect.x1..=rect.x2 {
-                    for y in rect.y1..=rect.y2 {
-                        grid[x][y] += LIGHT_BRIGHTNESS_INCREMENT * 2;
+                for y in rect.y1..=rect.y2 {
+                    for x in rect.x1..=rect.x2 {
+                        grid[y * width + x] += LIGHT_BRIGHTNESS_INCREMENT * 2;
                     }
                 }
             }
         }
 
         #[cfg(feature = "viz")]
-        update_window(&mut window, &grid);
+        update_window(&mut window, &grid, width, height);
     }
     // count lights that are on
     grid.iter()
-        .map(|row| row.iter().map(|&light| (light & 0xFF) as usize).sum::<usize>())
+        .map(|&light| (light & 0xFF) as usize)
         .sum()
 }
 
