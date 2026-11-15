@@ -67,9 +67,13 @@ use nom::{
     IResult, Parser,
     branch::alt,
     bytes::complete::tag,
-    character::complete::{alpha1, u32},
+    character::complete::{alpha1, line_ending, multispace0, u32},
+    combinator::all_consuming,
+    multi::separated_list1,
+    sequence::delimited,
 };
-use std::fmt::Display;
+
+use std::{collections::BTreeMap, fmt::Display};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd)]
 enum Exp<'a> {
@@ -86,34 +90,47 @@ impl<'a> Display for Exp<'a> {
     }
 }
 
+//
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd)]
-enum Gate<'a> {
-    Input(Exp<'a>, Exp<'a>),
-    And(Exp<'a>, Exp<'a>, Exp<'a>),
-    Or(Exp<'a>, Exp<'a>, Exp<'a>),
-    Xor(Exp<'a>, Exp<'a>, Exp<'a>),
-    LShift(Exp<'a>, u32, Exp<'a>),
-    RShift(Exp<'a>, u32, Exp<'a>),
-    Not(Exp<'a>, Exp<'a>),
+enum Source<'a> {
+    Input(Exp<'a>),
+    And(Exp<'a>, Exp<'a>),
+    Or(Exp<'a>, Exp<'a>),
+    Xor(Exp<'a>, Exp<'a>),
+    LShift(Exp<'a>, u32),
+    RShift(Exp<'a>, u32),
+    Not(Exp<'a>),
+}
+
+impl<'a> Display for Source<'a> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Source::Input(v) => write!(f, "{}", v),
+            Source::And(a, b) => write!(f, "{} AND {}", a, b),
+            Source::Or(a, b) => write!(f, "{} OR {}", a, b),
+            Source::Xor(a, b) => write!(f, "{} XOR {}", a, b),
+            Source::LShift(a, s) => write!(f, "{} LSHIFT {}", a, s),
+            Source::RShift(a, s) => write!(f, "{} RSHIFT {}", a, s),
+            Source::Not(a) => write!(f, "NOT {}", a),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd)]
+struct Gate<'a> {
+    target: &str, // target first, so derive PartialOrd works
+    source: Source<'a>,
 }
 
 impl<'a> Display for Gate<'a> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Gate::Input(v, w) => write!(f, "{} -> {}", v, w),
-            Gate::And(a, b, w) => write!(f, "{} AND {} -> {}", a, b, w),
-            Gate::Or(a, b, w) => write!(f, "{} OR {} -> {}", a, b, w),
-            Gate::Xor(a, b, w) => write!(f, "{} XOR {} -> {}", a, b, w),
-            Gate::LShift(a, s, w) => write!(f, "{} LSHIFT {} -> {}", a, s, w),
-            Gate::RShift(a, s, w) => write!(f, "{} RSHIFT {} -> {}", a, s, w),
-            Gate::Not(a, w) => write!(f, "NOT {} -> {}", a, w),
-        }
+        write!(f, "{} -> {}", self.source, self.target)
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd)]
 struct Wire<'a> {
-    gate: Gate,
+    gate: Gate<'a>,
     // topological order
     order: u32,
     // rank/level in circuit
@@ -125,18 +142,38 @@ fn exp(input: &str) -> IResult<&str, Exp<'_>> {
     alt((u32.map(Exp::Value), alpha1.map(Exp::Wire))).parse(input)
 }
 
-fn gate(input: &str) -> IResult<&str, Gate<'_>> {
+fn source(input: &str) -> IResult<&str, Source<'_>> {
     alt((
         // every line is one case. Pretty readable once you get used to it
-        (exp, tag(" AND "), exp, tag(" -> "), exp).map(|(x, _, y, _, w)| Gate::And(x, y, w)),
-        (exp, tag(" OR "), exp, tag(" -> "), exp).map(|(x, _, y, _, w)| Gate::Or(x, y, w)),
-        (exp, tag(" XOR "), exp, tag(" -> "), exp).map(|(x, _, y, _, w)| Gate::Xor(x, y, w)),
-        (exp, tag(" LSHIFT "), u32, tag(" -> "), exp).map(|(x, _, s, _, w)| Gate::LShift(x, s, w)),
-        (exp, tag(" RSHIFT "), u32, tag(" -> "), exp).map(|(x, _, s, _, w)| Gate::RShift(x, s, w)),
-        (tag("NOT "), exp, tag(" -> "), exp).map(|(_, x, _, w)| Gate::Not(x, w)),
+        (exp, tag(" AND "), exp).map(|(x, _, y)| Source::And(x, y)),
+        (exp, tag(" OR "), exp).map(|(x, _, y)| Source::Or(x, y)),
+        (exp, tag(" XOR "), exp).map(|(x, _, y)| Source::Xor(x, y)),
+        (exp, tag(" LSHIFT "), u32).map(|(x, _, s)| Source::LShift(x, s)),
+        (exp, tag(" RSHIFT "), u32).map(|(x, _, s)| Source::RShift(x, s)),
+        (tag("NOT "), exp).map(|(_, x)| Source::Not(x)),
         // must be last case or AB AND XY -> zz matches against it
-        (exp, tag(" -> "), exp).map(|(val, _, w)| Gate::Input(val, w)),
+        (exp).map(|val| Source::Input(val)),
     ))
+    .parse(input)
+}
+
+fn gate(input: &str) -> IResult<&str, Gate<'_>> {
+    (source, tag(" -> "), alpha1)
+        .map(|(s, _, name)| Gate {
+            target: name,
+            source: s,
+        })
+        .parse(input)
+}
+
+// BTreeMap name -> Gate
+fn parse(input: &str) -> IResult<&str, BTreeMap<&str, Gate<'_>>> {
+    all_consuming(delimited(
+        multispace0,
+        separated_list1(line_ending, gate),
+        multispace0,
+    ))
+    .map(|gates| gates.into_iter().map(|g| (g.target, g)).collect())
     .parse(input)
 }
 
