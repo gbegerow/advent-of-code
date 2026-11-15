@@ -25,14 +25,15 @@
 use std::collections::{BTreeMap, VecDeque};
 use std::fmt::{Display, Write};
 
+use nom::Parser;
 use nom::{
+    IResult,
     branch::alt,
     bytes::complete::tag,
     character::complete::{alphanumeric1, line_ending, multispace0, multispace1, space1, u64},
     combinator::map,
     multi::separated_list1,
-    sequence::{preceded, separated_pair, tuple},
-    IResult,
+    sequence::{preceded, separated_pair},
 };
 // use regex::Regex;
 
@@ -107,7 +108,7 @@ impl System<'_> {
     }
 
     #[allow(dead_code)]
-    fn paths_of_bit_from_sources(&self, bit: u32) -> Option<Vec<&Gate>> {
+    fn paths_of_bit_from_sources(&self, bit: u32) -> Option<Vec<&Gate<'_>>> {
         // forward search, leads to a lot of unused gates
         // todo: backward search from z
         let mut queue = VecDeque::with_capacity(self.gates.len());
@@ -152,7 +153,7 @@ impl System<'_> {
     }
 
     #[allow(dead_code)]
-    fn paths_of_bit_from_output(&self, bit: u32) -> Option<Vec<&Gate>> {
+    fn paths_of_bit_from_output(&self, bit: u32) -> Option<Vec<&Gate<'_>>> {
         let z_name = format!("z{bit:02}");
         if !self.values.contains_key(z_name.as_str()) {
             return None;
@@ -250,15 +251,15 @@ impl System<'_> {
 fn parse_values(input: &str) -> IResult<&str, BTreeMap<&str, u64>> {
     // y04: 1
     let (rest, list) =
-        separated_list1(multispace1, separated_pair(alphanumeric1, tag(": "), u64))(input)?;
+        separated_list1(multispace1, separated_pair(alphanumeric1, tag(": "), u64)).parse(input)?;
 
     Ok((rest, BTreeMap::from_iter(list)))
 }
 
-fn parse_gate(input: &str) -> IResult<&str, Gate> {
+fn parse_gate(input: &str) -> IResult<&str, Gate<'_>> {
     // y03 OR y00 -> psh
     map(
-        tuple((
+        (
             alphanumeric1,
             space1,
             alt((tag("AND"), tag("OR"), tag("XOR"))),
@@ -266,7 +267,7 @@ fn parse_gate(input: &str) -> IResult<&str, Gate> {
             alphanumeric1,
             tag(" -> "),
             alphanumeric1,
-        )),
+        ),
         |x| {
             Gate::new(
                 x.6,
@@ -280,16 +281,18 @@ fn parse_gate(input: &str) -> IResult<&str, Gate> {
                 },
             )
         },
-    )(input)
+    )
+    .parse(input)
 }
 
-fn parse_gates(input: &str) -> IResult<&str, BTreeMap<&str, Gate>> {
+fn parse_gates(input: &str) -> IResult<&str, BTreeMap<&str, Gate<'_>>> {
     map(separated_list1(line_ending, parse_gate), |l| {
         BTreeMap::from_iter(l.into_iter().map(move |g| (g.name, g)))
-    })(input)
+    })
+    .parse(input)
 }
 
-fn parse(input: &str) -> IResult<&str, System> {
+fn parse(input: &str) -> IResult<&str, System<'_>> {
     preceded(
         // allow leading space
         multispace0,
@@ -297,7 +300,8 @@ fn parse(input: &str) -> IResult<&str, System> {
             separated_pair(parse_values, multispace1, parse_gates),
             |(values, gates)| System { values, gates },
         ),
-    )(input)
+    )
+    .parse(input)
 }
 
 #[tracing::instrument]
@@ -432,7 +436,7 @@ kwq OR kpj -> z05",
             "x00: 1
 x01: 0
 x02: 1
-            
+
 ntg XOR fgs -> mjb
 y02 OR x01 -> tnw
 kwq OR kpj -> z05",
