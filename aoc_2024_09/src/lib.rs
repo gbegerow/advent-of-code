@@ -3,7 +3,7 @@
     Solution idea:
     Never expand in AoC
 */
-use std::{fmt::Write, usize};
+use std::fmt::Write;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Run {

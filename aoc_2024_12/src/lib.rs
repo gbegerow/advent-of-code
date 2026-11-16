@@ -26,7 +26,7 @@ impl fmt::Debug for Region {
             f,
             "{}/{}: [a: {}, p: {}] => {}",
             self.id,
-            self.symbol
+            self.symbol,
             self.area,
             self.perimeter,
             self.score()
@@ -50,11 +50,11 @@ pub fn aoc_2024_12_a(input: &str) -> usize {
 
 
     // each region counts for its own, so we can't use char as index
-    let mut regions = Vec<Region>::with_capacity(200);
+    let mut regions: Vec<Region> = Vec::with_capacity(200);
     let mut current: Region = Region { id: 0, symbol: grid.get(IVec2::new(0, 0)).copied().unwrap_or('*'), area: 0, perimeter: 0 };
 
     // We only need to check left and up, because we will visit every cell
-    let NEIGHBOURS: [IVec2; 4] = [
+    let NEIGHBOURS: [IVec2; 2] = [
         IVec2::new(-1, 0), // left
         IVec2::new(0, -1), // up
         ];

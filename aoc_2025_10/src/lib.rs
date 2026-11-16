@@ -1,41 +1,50 @@
 // #[allow(dead_code)]
 /* Find the task under https://adventofcode.com/2025/day/10
-    Solution idea:
-    enumerate variations of n elments via bfs
-    from minimal number of elements upwards
-    stop at first valid solution
-    back to Informatik I :-)
+Solution idea:
+enumerate variations of n elments via bfs
+from minimal number of elements upwards
+stop at first valid solution
+back to Informatik I :-)
 
-    parser with winnow
+parser with winnow
 
-    variations enumeration is far to slow for part b, np complete is kicking in here...
+variations enumeration is far to slow for part b, np complete is kicking in here...
 
-    analytical solution?
-    system of linear equations s. https://docs.rs/ndarray-linalg/latest/ndarray_linalg/solve/
-    has glam a similar functionality?
+analytical solution?
+system of linear equations s. https://docs.rs/ndarray-linalg/latest/ndarray_linalg/solve/
+has glam a similar functionality?
 
-    button mask (1,3) -> [0,1,0,1,0]  increase counter 1 and 3 by 1
-    press button 3 times -> increase counter 1 and 3 by 3*1 aka multiply button mask with number of presses
+button mask (1,3) -> [0,1,0,1,0]  increase counter 1 and 3 by 1
+press button 3 times -> increase counter 1 and 3 by 3*1 aka multiply button mask with number of presses
 
-    a1 * b1 + a2 * b2 + ... + an * bn = r
-    ai = number of presses of button i
-    bi = button mask vector for button i
-    r = requirement vector
+a1 * b1 + a2 * b2 + ... + an * bn = r
+ai = number of presses of button i
+bi = button mask vector for button i
+r = requirement vector
 
 
-    B a = r but B is not square
-    System is underdetermined, may have multiple solutions or no solution
+B a = r but B is not square
+System is underdetermined, may have multiple solutions or no solution
 
-    How to solve this?
-    least_squares seems a possibility. Can linalg handle integer only solutions?
+How to solve this?
+least_squares seems a possibility. Can linalg handle integer only solutions?
 
-    Time to learn Z3. 
-    Z3 is not usable on this machine
+Time to learn Z3.
+Z3 is not usable on this machine
 
-    what options are left????
+what options are left????
+
+would it help to divide all joltage counters by gcd? Then we can try brute force variations again?
+and repeat sequences gcd times. Is that enough to reduce search space sufficiently?
+most machines have gcd 1, so no help there...
+
+Try to implement
+https://www.reddit.com/r/adventofcode/comments/1pk87hl/2025_day_10_part_2_bifurcate_your_way_to_victory/
+once we understand it better
+
     */
+use std::{collections::VecDeque, str::FromStr};
 
-use std::str::FromStr;
 // use winnow::prelude::*;
 // use winnow::{
 //     ascii::{digit1, multispace0, multispace1},
@@ -47,7 +56,7 @@ use regex::Regex;
 
 use ndarray::{Array1, Array2};
 use ndarray_linalg::LeastSquaresSvdInto; // for least squares solving, consumes input matrix
-// use Z3::{Config, Context, Solver, ast::Int};
+                                         // use Z3::{Config, Context, Solver, ast::Int};
 
 #[derive(Clone, PartialEq, Eq)]
 /// Representation of the machine state
@@ -58,23 +67,22 @@ struct Machine {
     requirement: Vec<usize>,
 }
 
+fn bitvec_to_string(bv: &BitVec) -> String {
+    bv.iter()
+        .by_vals()
+        .map(|b| if b { '#' } else { '.' })
+        .collect::<String>()
+}
+
 impl std::fmt::Debug for Machine {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
             "Machine {{ light_pattern: {:?}, button_wiring: {:?}, requirement: {:?} }}",
-            self.light_pattern
-                .iter()
-                .by_vals()
-                .map(|b| if b { '#' } else { '.' })
-                .collect::<String>(),
+            bitvec_to_string(&self.light_pattern),
             self.button_wiring
                 .iter()
-                .map(|bv| bv
-                    .iter()
-                    .by_vals()
-                    .map(|b| if b { '#' } else { '.' })
-                    .collect::<String>())
+                .map(|bv| bitvec_to_string(bv))
                 .collect::<Vec<String>>(),
             self.requirement,
         )
@@ -415,13 +423,18 @@ PROCEDURE BFS_MinLength_OneSolution(n, is_goal, max_len = +∞):
         depth := depth + 1
 
     RETURN NONE   # No solution found up to max_len
+
+    me from the future:
+        pressing a button an even number of times is equivalent to not pressing it at all
+        order does not matter
+        so it isn't variations with repetition, but combinations (with repetition?)
+        still works for part I
 **/
+#[allow(dead_code)]
 fn find_minimal_variation<F>(n: usize, is_goal: F, max_len: usize) -> Option<Vec<usize>>
 where
     F: Fn(&[usize]) -> bool,
 {
-    use std::collections::VecDeque;
-
     assert!(n >= 1, "n must be at least 1");
 
     let mut queue: VecDeque<Vec<usize>> = VecDeque::new();
@@ -455,12 +468,38 @@ where
     None // No solution found up to max_len
 }
 
+/// Enumerate all combinations of n elements without repetion with a given goal condition
+#[allow(dead_code)]
+fn find_all_combinations<F>(n: usize, is_goal: F) -> Vec<Vec<usize>>
+where
+    F: Fn(&[usize]) -> bool,
+{
+    assert!(n >= 1, "n must be at least 1");
+
+    // just all numbers from 0 to 2^n - 1, each bit represents if element is included
+    let mut combinations = Vec::new();
+    let total_combinations = 1 << n; // 2^n
+    for i in 0..total_combinations {
+        let mut combination = Vec::new();
+        for j in 0..n {
+            if (i & (1 << j)) != 0 {
+                combination.push(j);
+            }
+        }
+        // check if combination meets goal
+        if is_goal(&combination) {
+            combinations.push(combination);
+        }
+    }
+    combinations
+}
+
 // Solving use the hard weapon: MATH
 // Solve system of linear equations via ndarray-linalg
 // no integer solution :-(
 
 // Build a 0/1 column vector of length `m` from  BitVec
-    #[allow(dead_code)]
+#[allow(dead_code)]
 fn button_to_vector(m: usize, ones: &BitVec) -> Array1<f64> {
     assert!(
         ones.len() == m,
@@ -490,7 +529,7 @@ fn gcd_all(numbers: &[usize]) -> usize {
 
 /// Build matrix B by concatenating button vectors as columns
 #[allow(non_snake_case)]
-    #[allow(dead_code)]
+#[allow(dead_code)]
 fn build_B(m: usize, button_masks: &[BitVec]) -> Array2<f64> {
     let n = button_masks.len();
     let mut B = Array2::<f64>::zeros((m, n));
@@ -511,8 +550,11 @@ pub fn aoc_2025_10_a(input: &str) -> Result<usize, String> {
         // let press1 = machine.light_pattern.clone() ^ &machine.button_wiring[0];
         // println!("{:?} pressed button 1 {:?}", machine, press1);
         let is_goal = |seq: &[usize]| machine.is_init_sequence(seq);
-        let max_len = 10; // arbitrary limit to avoid infinite loops in case of no solution. Is there a better way?
-        let result = find_minimal_variation(machine.button_wiring.len(), is_goal, max_len);
+        // let max_len = 10; // arbitrary limit to avoid infinite loops in case of no solution. Is there a better way?
+        // let result = find_minimal_variation(machine.button_wiring.len(), is_goal, max_len);
+        let result = find_all_combinations(machine.button_wiring.len(), is_goal)
+            .into_iter()
+            .min_by_key(|seq| seq.len());
         if let Some(button_sequence) = result {
             // println!(
             //     "Found init sequence for machine {:?}: {:?} (length {})",
@@ -527,6 +569,45 @@ pub fn aoc_2025_10_a(input: &str) -> Result<usize, String> {
     }
 
     Ok(button_presses)
+}
+
+/// create light pattern according to requirement vector
+/// this should allow to use part a) solution for part b)
+#[allow(dead_code)]
+fn make_joltage_lights(joltages: &[usize]) -> BitVec {
+    joltages
+        .iter()
+        .map(|&count| count % 2 == 1) // odd counts -> light on
+        .collect()
+}
+
+// mutate machine requirement according to button sequence
+fn apply_button_seqence_to_joltage(
+    button_sequence: &[usize],
+    button_wiring: &[BitVec],
+    requirement: &[usize],
+) -> Vec<usize> {
+    let mut requirement = requirement.to_vec();
+    for &button_index in button_sequence {
+        let button = &button_wiring[button_index];
+        for (i, bit) in button.iter().by_vals().enumerate() {
+            if bit {
+                // decrease joltage counter by 1 on button press
+                if requirement[i] > 0 {
+                    requirement[i] -= 1;
+                } else {
+                    panic!("Joltage counter went negative!");
+                }
+            }
+        }
+        println!(
+            "After pressing button {} '{}', new requirement: {:?}",
+            button_index,
+            bitvec_to_string(button),
+            requirement
+        );
+    }
+    requirement
 }
 
 #[tracing::instrument]
@@ -555,19 +636,78 @@ pub fn aoc_2025_10_b(input: &str) -> Result<usize, String> {
         // }
 
         // use least squares to solve system of linear equations. Integer solution pretty please
-        let button_sequence = machine.solve_with_least_squares()?;
-        
+        // let button_sequence = machine.solve_with_least_squares()?;
+
         // cannot get Z3 to work on my system, missing library files during linking phase and needs clang even with binaries
         // let button_sequence = machine.solve_with_z3()?;
-        
-        println!(
-            "Found button sequence for machine {:?}: {:?} (length {})",
-            machine,
-            button_sequence,
-            button_sequence.iter().sum::<usize>()
-        );
 
-        button_presses += button_sequence.iter().sum::<usize>();
+        // bifurcate method from reddit
+        println!("Solving machine {:?}", &machine);
+
+        let mut button_sequence = Vec::new();
+        let button_len = machine.button_wiring.len();
+        let button_wiring = machine.button_wiring.clone();
+        let mut requirement = machine.requirement.clone();
+        let mut factor = 1;
+        let mut current_presses = 0;
+        while requirement.iter().any(|&x| x > 0) {
+            let light_pattern = make_joltage_lights(&requirement);
+
+            // find the best button sequence to reduce all counters from odd to even
+            let result = find_all_combinations(button_len, |seq: &[usize]| {
+                let mut state = bitvec![0; light_pattern.len()]; // initial state all off
+                for &button_index in seq {
+                    let button = &button_wiring[button_index];
+                    state ^= button; // toggle lights according to button wiring
+                }
+                let is_light_sequence = state == light_pattern;
+                // if is_light_sequence {
+                //     println!(
+                //         "Found button sequence {:?} for {}",
+                //         seq,
+                //         bitvec_to_string(&light_pattern)
+                //     );
+                // }
+                is_light_sequence
+            })
+            .into_iter()
+            .min_by_key(|seq| seq.len())
+            .ok_or("No button sequence found to reduce odd joltages")?;
+
+            requirement = apply_button_seqence_to_joltage(&result, &button_wiring, &requirement);
+            println!(
+                "Applied button sequence {:?} x {factor} to joltages, new requirement: {:?}",
+                result, requirement
+            );
+
+            current_presses += result.len() * factor;
+            for _ in 0..factor {
+                button_sequence.extend_from_slice(&result);
+            }
+            factor = 1;
+
+            // joltages should now be even, we halve them til at least one is odd again
+            while requirement.iter().any(|&x| x > 0) && requirement.iter().all(|&x| x % 2 == 0) {
+                requirement.iter_mut().for_each(|x| *x /= 2);
+                factor *= 2;
+            }
+        }
+
+        // println!(
+        //     "Found button sequence for machine:  {:?} (length {})",
+        //     button_sequence,
+        //     button_sequence.len()
+        // );
+
+        let current_state =
+            apply_button_seqence_to_joltage(&button_sequence, &button_wiring, &machine.requirement);
+        assert!(
+            current_state.iter().all(|&x| x == 0),
+            "Final requirement state after {:?} is not zero: {:?}",
+            button_sequence,
+            current_state
+        );
+        button_presses += current_presses;
     }
 
     Ok(button_presses)
@@ -690,6 +830,23 @@ mod tests {
         let m = machine.requirement.len();
         let result = super::button_to_vector(m, &button);
         assert_eq!(result, expected);
+    }
+
+    #[test]
+    #[ignore]
+    fn show_shortend_joltages() {
+        let machines = super::parse(super::INPUT).unwrap();
+
+        for machine in machines {
+            let gcd = super::gcd_all(&machine.requirement);
+            let shortend = machine
+                .requirement
+                .iter()
+                .map(|x| x / gcd)
+                .collect::<Vec<usize>>();
+            println!("gcd:{} shortend: {:?}", gcd, shortend);
+        }
+        panic!("Exploratory test");
     }
 
     const TEST_INPUT: &str = "

@@ -73,7 +73,11 @@ use nom::{
     sequence::delimited,
 };
 
-use std::{collections::BTreeMap, fmt::Display};
+use std::{
+    collections::{BTreeMap, HashMap},
+    error::Error,
+    fmt::{Display, Formatter},
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd)]
 enum Exp<'a> {
@@ -118,7 +122,7 @@ impl<'a> Display for Source<'a> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd)]
 struct Gate<'a> {
-    target: &str, // target first, so derive PartialOrd works
+    target: &'a str, // target first, so derive PartialOrd works
     source: Source<'a>,
 }
 
@@ -128,15 +132,17 @@ impl<'a> Display for Gate<'a> {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd)]
-struct Wire<'a> {
-    gate: Gate<'a>,
-    // topological order
-    order: u32,
-    // rank/level in circuit
-    rank: u32,
-    // target_bit: &'a str,
-}
+type Circuit<'a> = BTreeMap<&'a str, Gate<'a>>;
+
+// #[derive(Debug, Clone, PartialEq, Eq, PartialOrd)]
+// struct Wire<'a> {
+//     gate: Gate<'a>,
+//     // topological order
+//     order: u32,
+//     // rank/level in circuit
+//     rank: u32,
+//     // target_bit: &'a str,
+// }
 
 fn exp(input: &str) -> IResult<&str, Exp<'_>> {
     alt((u32.map(Exp::Value), alpha1.map(Exp::Wire))).parse(input)
@@ -167,7 +173,7 @@ fn gate(input: &str) -> IResult<&str, Gate<'_>> {
 }
 
 // BTreeMap name -> Gate
-fn parse(input: &str) -> IResult<&str, BTreeMap<&str, Gate<'_>>> {
+fn parse(input: &str) -> IResult<&str, Circuit<'_>> {
     all_consuming(delimited(
         multispace0,
         separated_list1(line_ending, gate),
@@ -177,19 +183,131 @@ fn parse(input: &str) -> IResult<&str, BTreeMap<&str, Gate<'_>>> {
     .parse(input)
 }
 
-#[tracing::instrument]
-pub fn aoc_2015_07_a(input: &str) -> usize {
-    // let grid = input.parse::<Grid<char>>().expect("valid grid");
-    // let x =input.trim().lines().map(|l| .... )
-    // for line in input.trim().lines() {
-    //     //
-    // }
-    0
+// fn eval(circuit: &'a Circuit) -> HashMap<&'a str, u32> {
+//     let mut values: HashMap<_, _> = circuit.keys().map(|&k| (k, 0)).collect();
+//
+//     // Do we go down from input (topological) or up from leave?
+//     // How to find leaves? topological sort from input :-) or recursiv up
+//     let inputs = circuit
+//         .values()
+//         .filter(|g| match g.source {
+//             Source::Input(_) => true,
+//             _ => false,
+//         })
+//         .map(|g| g.target)
+//         .clone()
+//         .collect();
+//
+//     return values;
+// }
+
+#[derive(Debug)]
+enum EvalError {
+    UnknownNode(String),
+}
+
+impl Display for EvalError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            EvalError::UnknownNode(name) => write!(f, "Unbekannter Knoten: {}", name),
+        }
+    }
+}
+
+impl std::error::Error for EvalError {}
+
+type EvalResult<T> = std::result::Result<T, EvalError>;
+
+fn eval_exp<'a>(
+    node: Exp<'a>,
+    circuit: &Circuit<'a>,
+    known_values: &mut HashMap<&'a str, u32>,
+) -> EvalResult<u32> {
+    match node {
+        Exp::Value(v) => Ok(v),
+        Exp::Wire(w) => eval_wire(w, circuit, known_values),
+    }
+}
+
+fn eval_wire<'a>(
+    node: &'a str,
+    circuit: &Circuit<'a>,
+    known_values: &mut HashMap<&'a str, u32>,
+) -> EvalResult<u32> {
+    // early exit if already known
+    if let Some(&known) = known_values.get(node) {
+        return Ok(known);
+    }
+
+    // is it a valid gate?
+    let gate = circuit
+        .get(node)
+        .ok_or_else(|| EvalError::UnknownNode(node.to_string()))?;
+
+    // eval source, route errors with ?, watch out for u16 overflow
+    let value = match gate.source {
+        Source::Input(exp) => eval_exp(exp, circuit, known_values),
+        Source::And(a, b) => {
+            let a = eval_exp(a, circuit, known_values)?;
+            let b = eval_exp(b, circuit, known_values)?;
+            Ok(a & b)
+        }
+        Source::Or(a, b) => {
+            let a = eval_exp(a, circuit, known_values)?;
+            let b = eval_exp(b, circuit, known_values)?;
+            Ok(a | b)
+        }
+        Source::Xor(a, b) => {
+            let a = eval_exp(a, circuit, known_values)?;
+            let b = eval_exp(b, circuit, known_values)?;
+            Ok(a ^ b)
+        }
+        Source::LShift(exp, s) => {
+            eval_exp(exp, circuit, known_values).map(|v| (v << s) & u16::MAX as u32)
+        }
+        Source::RShift(exp, s) => {
+            eval_exp(exp, circuit, known_values).map(|v| (v >> s) & u16::MAX as u32)
+        }
+        Source::Not(exp) => eval_exp(exp, circuit, known_values).map(|v| (!v) & u16::MAX as u32),
+    };
+
+    if let Ok(v) = value {
+        known_values.insert(node, v);
+    }
+
+    value
+}
+
+fn eval<'a>(node: &'a str, circuit: &Circuit<'a>) -> EvalResult<u32> {
+    let mut known_values: HashMap<&'a str, u32> = HashMap::with_capacity(circuit.len());
+    eval_wire(node, &circuit, &mut known_values)
 }
 
 #[tracing::instrument]
-pub fn aoc_2015_07_b(_input: &str) -> usize {
-    0
+pub fn aoc_2015_07_a<'a>(
+    input: &'a str,
+    node: &'a str,
+) -> std::result::Result<u32, Box<dyn Error>> {
+    let (_, circuit) = parse(input).map_err(|e| e.to_owned())?;
+    Ok(eval(node, &circuit)?)
+}
+
+#[tracing::instrument]
+pub fn aoc_2015_07_b<'a>(
+    input: &'a str,
+    node: &'a str,
+) -> std::result::Result<u32, Box<dyn Error>> {
+    let (_, mut circuit) = parse(input).map_err(|e| e.to_owned())?;
+
+    // set wire "b" to the original value of task a
+    circuit.entry("b").and_modify(|e| {
+        *e = Gate {
+            target: "b",
+            source: Source::Input(Exp::Value(16076)),
+        }
+    });
+
+    Ok(eval(node, &circuit)?)
 }
 
 pub const INPUT: &str = include_str!("input.txt");
@@ -199,25 +317,37 @@ mod tests {
     use rstest::rstest;
 
     #[rstest]
-    #[case(TEST_INPUT, 0)]
-    fn aoc_2015_07_a_example(#[case] input: &str, #[case] expected: usize) {
-        assert_eq!(super::aoc_2015_07_a(input), expected);
+    #[case(TEST_INPUT, "x", 123)]
+    #[case(TEST_INPUT, "y", 456)]
+    #[case(TEST_INPUT, "d", 72)]
+    #[case(TEST_INPUT, "e", 507)]
+    #[case(TEST_INPUT, "f", 492)]
+    #[case(TEST_INPUT, "g", 114)]
+    #[case(TEST_INPUT, "h", 65412)]
+    #[case(TEST_INPUT, "i", 65079)]
+    fn aoc_2015_07_a_example(#[case] input: &str, #[case] node: &str, #[case] expected: u32) {
+        assert_eq!(super::aoc_2015_07_a(input, node).unwrap(), expected);
     }
 
     #[test]
     fn aoc_2015_07_a() {
-        assert_eq!(super::aoc_2015_07_a(super::INPUT), 0);
-    }
-
-    #[rstest]
-    #[case(TEST_INPUT, 0)]
-    fn aoc_2015_07_b_example(#[case] input: &str, #[case] expected: usize) {
-        assert_eq!(super::aoc_2015_07_b(input), expected);
+        assert_eq!(super::aoc_2015_07_a(super::INPUT, "a").unwrap(), 16076);
     }
 
     #[test]
     fn aoc_2015_07_b() {
-        assert_eq!(super::aoc_2015_07_b(super::INPUT), 0);
+        assert_eq!(super::aoc_2015_07_b(super::INPUT, "a").unwrap(), 2797);
+    }
+
+    #[rstest]
+    #[case(TEST_INPUT, 8)]
+    fn parse_should(#[case] input: &str, #[case] expected_count: usize) {
+        let result = super::parse(input);
+        assert!(result.is_ok());
+        let tree = result.unwrap().1;
+        println!("Tree: {:?}", tree);
+
+        assert_eq!(tree.len(), expected_count);
     }
 
     const TEST_INPUT: &str = "
