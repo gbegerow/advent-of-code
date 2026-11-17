@@ -4,22 +4,24 @@ members = ["aoc_*"] # changed to wildcard
 
 [workspace.dependencies]
 ahash = "0.8.12"
-itertools = "0.14"
-rstest = "0.26"
+itertools = "0.15.0"
+rstest = "0.28.0"
 num = "0.4.3"
-# use winnow instead of nom for new ones!?
+# use winnow instead of nom for new ones!? No
 nom = "8.0.0"
 nom_locate = "5.0.0"
 nom-supreme = "0.8.0"
 winnow = "0.7.14"
-glam = "0.30.10"
-smallvec = "1.15.1"
-regex = "1.12.2"
-crossterm = "0.29"
-colored = "3.0"
-ratatui = "0.30.0"
+glam = "0.34.3"
+smallvec = "1.16.5"
+regex = "1.13.1"
+crossterm = "0.29.0"
+colored = "3.1.1"
+ratatui = "0.30.2"
 memoize = "0.6.0"
 petgraph = "0.8"
+
+# todo: update below
 bevy = "0.18.0"
 bevy_panorbit_camera = "0.34.0"
 bevy_ecs_tilemap = "0.17.0"
@@ -33,23 +35,23 @@ divan = "0.1.21"
 tracing-tracy = "0.11.3"
 tracy-client = "0.18"
 tracy-client-sys = "0.28"
-miette = { version = "7.4.0", features = ["fancy"] }
+miette = { version = "7.6.0", features = ["fancy"] }
 thiserror = "2.0"
-dhat = "0.3.2"
-reqwest = { version = "0.13.1" }
-rayon = "1.7.0"
-bitvec = "1.0.1"
-md5 = "0.8.0"
-minifb = "0.28.0"
-lazy_static = "1.4.0"
+dhat = "0.3.3"
+reqwest = "0.13.5"
+rayon = "1.12.0"
+bitvec = "1.1.1"
+md5 = "0.8.1"
+minifb = "0.29.0"
+lazy_static = "1.5.1"
 
 # link ndarray statically against MKL, should be viable for most systems
 ndarray = "0.17.2"
 ndarray-linalg = {  version = "0.18.1", features = ["intel-mkl-static"]  }
 intel-mkl-src = "0.8.1"
 # Environment Z3_LIBRARY_PATH_OVERRIDE must point to bin and  Z3_SYS_Z3_HEADER to include, and we need clang installed instead of MSVC for bindgen :-(
-# z3 = "0.19.0"
-# z3-sys = {version="0.10.3", features = ["gh-release"]}
+# z3 = "0.23.0"
+# z3-sys = {version="0.14.2", features = ["gh-release"]}
 
 
 

@@ -5,5 +5,5 @@ use aoc_9999_99::{aoc_9999_99_b, INPUT};
 fn main() {
     tracing_subscriber::fmt::init();
 
-    println!("Part B {}", aoc_9999_99_b(INPUT));
+    println!("Part B {:#?}", aoc_9999_99_b(INPUT));
 }

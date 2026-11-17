@@ -75,8 +75,8 @@ pub fn calculate_expansion(input: &str, expansion_factor: usize) -> usize {
         .iter()
         .tuple_combinations()
         .map(|(a, b)| {
-                (a.0 as isize - b.0 as isize).abs() as usize
-            +   (a.1 as isize - b.1 as isize).abs() as usize
+            (a.0 as isize - b.0 as isize).abs() as usize
+                + (a.1 as isize - b.1 as isize).abs() as usize
         })
         .sum()
 }

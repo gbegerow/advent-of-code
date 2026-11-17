@@ -7,6 +7,7 @@
 
 #[tracing::instrument]
 pub fn part_a(input: &str) -> usize {
+    // -> std::result::Result<usize, Box<dyn Error>>
     // let grid = input.parse::<Grid<char>>().expect("valid grid");
     // let x =input.trim().lines().map(|l| .... )
     // for line in input.trim().lines() {
@@ -17,6 +18,7 @@ pub fn part_a(input: &str) -> usize {
 
 #[tracing::instrument]
 pub fn part_b(_input: &str) -> usize {
+    // -> std::result::Result<usize, Box<dyn Error>>
     0
 }
 
