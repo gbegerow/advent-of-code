@@ -2,12 +2,12 @@ use std::fmt::Write;
 use std::str::FromStr;
 
 use nom::{
+    Finish, IResult, Parser,
     bytes::complete::tag,
     character::complete::{line_ending, space1, u64},
     error::Error,
     multi::separated_list1,
     sequence::separated_pair,
-    Finish, IResult,
 };
 // #[allow(dead_code)]
 /* Find the task under https://adventofcode.com/2024/day/07
@@ -214,13 +214,13 @@ impl FromStr for Eqation {
 
 fn parse_equation(input: &str) -> IResult<&str, Eqation> {
     let (rest, (result, numbers)) =
-        separated_pair(u64, tag(": "), separated_list1(space1, u64))(input)?;
+        separated_pair(u64, tag(": "), separated_list1(space1, u64)).parse(input)?;
 
     Ok((rest, Eqation { result, numbers }))
 }
 
 fn parse(input: &str) -> IResult<&str, Vec<Eqation>> {
-    separated_list1(line_ending, parse_equation)(input)
+    separated_list1(line_ending, parse_equation).parse(input)
 }
 
 #[tracing::instrument(skip(input))]

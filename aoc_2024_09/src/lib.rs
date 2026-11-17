@@ -2,6 +2,22 @@
 /* Find the task under https://adventofcode.com/2024/day/09
     Solution idea:
     Never expand in AoC
+
+    Idea for b
+    parse to list:
+    - files: add to list with position, id, length
+    - gap: add positon to list of gaps of length n
+
+    all gap lists are sorted by position so the most left gab is always at the front
+
+    process list of files from right to left
+    gather all leftmost positions with a gap bigger than file len and take minimum out of its list
+    update file to position of gap
+    if gap was bigger than file, insert the new gap
+    the file creates a gap on its old position, but there is no file which could claim the gap, so no need to record it
+    terminate if you
+    - ran out of gaps (no more gaps on the left of the current file)
+    - reach file with id 0
 */
 use std::fmt::Write;
 

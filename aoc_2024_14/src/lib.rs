@@ -10,11 +10,11 @@
 */
 use glam::IVec2;
 use nom::{
+    IResult, Parser,
     bytes::complete::tag,
     character::complete::{i32, newline, space1},
     multi::separated_list1,
     sequence::{preceded, separated_pair},
-    IResult,
 };
 
 fn parse_pos_vel(input: &str) -> IResult<&str, (IVec2, IVec2)> {
@@ -22,24 +22,21 @@ fn parse_pos_vel(input: &str) -> IResult<&str, (IVec2, IVec2)> {
         preceded(tag("p="), separated_pair(i32, tag(","), i32)),
         space1,
         preceded(tag("v="), separated_pair(i32, tag(","), i32)),
-    )(input)?;
+    )
+    .parse(input)?;
 
     Ok((rest, (IVec2::new(px, py), IVec2::new(vx, vy))))
 }
 
 fn parse(input: &str) -> IResult<&str, Vec<(IVec2, IVec2)>> {
-    separated_list1(newline, parse_pos_vel)(input)
+    separated_list1(newline, parse_pos_vel).parse(input)
 }
 
 /// wrap a number between (0,0) and bounds (think modulo in both directions)
 fn wrap(n: i32, max: i32) -> i32 {
     // % is remainder not modulus like in arithmetic which is different for negative numbers
     let rem = n % max;
-    if rem < 0 {
-        max + rem
-    } else {
-        rem
-    }
+    if rem < 0 { max + rem } else { rem }
 }
 /// wrap a vector between (0,0) and bounds (think modulo in both directions)
 fn wrap_ivec2(n: IVec2, bounds: IVec2) -> IVec2 {

@@ -7,12 +7,12 @@ use std::mem::swap;
 */
 use glam::I64Vec2;
 use nom::{
+    IResult, Parser,
     branch::alt,
     character::complete::{i64, line_ending, multispace0, newline, none_of},
     combinator::{eof, map},
     multi::{many1, separated_list1},
-    sequence::{preceded, separated_pair, terminated, tuple},
-    IResult,
+    sequence::{preceded, separated_pair, terminated},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,12 +82,13 @@ fn parse_vec2(input: &str) -> IResult<&str, I64Vec2> {
             alt((line_ending, eof)),
         ),
         |(a, b)| I64Vec2::new(a, b),
-    )(input)
+    )
+    .parse(input)
 }
 
 fn parse_machine(input: &str) -> IResult<&str, Machine> {
     map(
-        tuple((parse_vec2, parse_vec2, parse_vec2)),
+        (parse_vec2, parse_vec2, parse_vec2),
         |(btn_a, btn_b, prize)| Machine {
             buttons: (
                 // factors of x in one vector, y in the other
@@ -97,11 +98,12 @@ fn parse_machine(input: &str) -> IResult<&str, Machine> {
             prize,
             cost: I64Vec2::new(3, 1),
         },
-    )(input)
+    )
+    .parse(input)
 }
 
 fn parse(input: &str) -> IResult<&str, Vec<Machine>> {
-    preceded(multispace0, separated_list1(newline, parse_machine))(input)
+    preceded(multispace0, separated_list1(newline, parse_machine)).parse(input)
 }
 
 /// Greatest common divisor (https://en.wikipedia.org/wiki/Binary_GCD_algorithm)

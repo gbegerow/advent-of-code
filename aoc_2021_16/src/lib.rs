@@ -5,7 +5,7 @@
 */
 //use num_bigint::BigUint;
 // use bitvec::prelude::*;
-use nom::{bits::complete::take, IResult};
+// use nom::{bits::complete::take, IResult};
 type BitInput<'a> = (&'a [u8], usize);
 
 const Literal_ID: u8 = 4;
@@ -23,15 +23,12 @@ enum Package {
     },
 }
 
-
-
 pub fn aoc_2021_16_a(input: &str) -> usize {
     let package_def = input
         .trim()
         .chars()
         .filter_map(|h| u8::from_str_radix(&h.to_string(), 16).ok())
         .collect::<Vec<_>>();
-
 
     0
 }
