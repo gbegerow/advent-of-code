@@ -49,6 +49,8 @@ lazy_static = "1.5.1"
 ndarray = "0.17.2"
 ndarray-linalg = {  version = "0.18.1", features = ["intel-mkl-static"]  }
 intel-mkl-src = "0.8.1"
+# z3 with vcpkg. Comes with VS 2022 in C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\vcpkg\vcpkg.exe, set $env:VCPKG_ROOT
+z3 = {version="0.23", features = ["vcpkg"]}
 # Environment Z3_LIBRARY_PATH_OVERRIDE must point to bin and  Z3_SYS_Z3_HEADER to include, and we need clang installed instead of MSVC for bindgen :-(
 # z3 = "0.23.0"
 # z3-sys = {version="0.14.2", features = ["gh-release"]}

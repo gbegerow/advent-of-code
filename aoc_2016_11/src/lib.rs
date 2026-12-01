@@ -28,10 +28,27 @@
      chip 0 => Floor 1, generator 0 => Floor 1, chip 1 => Floor 0, generator 1 => Floor 2
         1 + 1 * 16 + 0 * 256 + 2 * 256* 16 => 0010000000010001
 
+
+    Idea: each level consists of 3 sets: coupled, microchips, generators
+    An element can be at most in one
+
+    Level is valid: microchip.IsEmpty || (coupled.IsEmpty && generator.IsEmpty)
+    Moving out:
+    Move a microchip out: cannot make a valid level invalid
+    Move a generator out: cannot make a valid level invalid
+    Move a generator out of coupled: valid if (coupled.IsEmpty && generator.IsEmpty), move element to microchips
+    Move a microchip out of coupled: cannot make a valid level invalid, move element to generators
+
+    Moving in:
+    Move microchip and element is in generator: Move element to coupled
+    Move generator and element is in microchips: Move element to coupled
+    Move microchip: valid if (coupled.IsEmpty && generator.IsEmpty), move to microchips
+    Move generator: valid if microchips.IsEmpty, move to generators
+
 */
 
 use std::{
-    collections::{binary_heap::Iter, BinaryHeap},
+    collections::{BinaryHeap, binary_heap::Iter},
     fmt,
     str::FromStr,
     string::ParseError,
@@ -217,7 +234,9 @@ impl State {
             })
             .collect::<Vec<_>>();
 
-        println!("state: {self:?} target_floors: {target_floors:?} on floor: {items_on_floor:?} item_combinations: {item_combinations:?}");
+        println!(
+            "state: {self:?} target_floors: {target_floors:?} on floor: {items_on_floor:?} item_combinations: {item_combinations:?}"
+        );
 
         item_combinations
             .iter()
@@ -270,7 +289,10 @@ impl State {
         // No bit in common = sets disjoint = chips and generators on different floors
         let mut c = 0;
         let mut g = 0;
-        for ItemPair { chip, generator, .. } in self.pairs().filter(|p| !p.is_coupled()) {
+        for ItemPair {
+            chip, generator, ..
+        } in self.pairs().filter(|p| !p.is_coupled())
+        {
             c |= 1 << chip;
             g |= 1 << generator;
         }
@@ -291,13 +313,21 @@ impl State {
         // distance to final floor has most influence (cubic) but also distance between chip and genarator (linear or quadratic)
         // sum of (max_floor - floor)³ + (|chip - generator|)
         self.pairs()
-            .map(|ItemPair { chip, generator, .. }| {
-                let cd = (4 - chip) as usize;
-                let gd = (4 - generator) as usize;
-                let cg = if chip > generator { chip - generator } else { generator - chip } as usize;
+            .map(
+                |ItemPair {
+                     chip, generator, ..
+                 }| {
+                    let cd = (4 - chip) as usize;
+                    let gd = (4 - generator) as usize;
+                    let cg = if chip > generator {
+                        chip - generator
+                    } else {
+                        generator - chip
+                    } as usize;
 
-                cd * cd * cd + gd * gd * gd + cg
-            })
+                    cd * cd * cd + gd * gd * gd + cg
+                },
+            )
             .sum()
     }
 }
@@ -337,7 +367,9 @@ impl FromStr for Facility {
 
             floors = (floors & mask) | val;
 
-            println!("name {n} offset {offset}  index {index} value {value}  mask {mask:08x} val {val:08x} floors {floors:08x}");
+            println!(
+                "name {n} offset {offset}  index {index} value {value}  mask {mask:08x} val {val:08x} floors {floors:08x}"
+            );
         };
 
         for (floor, line) in input.trim().lines().enumerate() {
@@ -494,15 +526,15 @@ mod tests {
     #[case(0x00_01_00,vec![State::new(0, 0x00_00_00, 6), State::new(2, 0x00_02_00, 6)]) ]
     #[case(0x00_11_00,vec![
         State::new(0, 0x00_10_00, 6),
-        State::new(0, 0x00_12_00, 6),        
+        State::new(0, 0x00_12_00, 6),
         State::new(0, 0x00_01_00, 6),
-        State::new(0, 0x00_00_00, 6), 
+        State::new(0, 0x00_00_00, 6),
         State::new(0, 0x00_21_00, 6),
         State::new(2, 0x00_22_00, 6)]) ]
     fn get_valid_moves_should(#[case] floors: Distribution, #[case] expected: Vec<State>) {
         let sut = State::new(1, floors, 6);
         let moves = sut.get_valid_moves();
-        
+
         let moves = moves.iter().collect::<HashSet<_>>();
         let expected = expected.iter().collect::<HashSet<_>>();
 

@@ -10,7 +10,7 @@ $folder = "aoc_{0:0000}_{1:00}" -f $year, $day;
 
 if (-not (Test-Path $folder)) {
     "Create $folder"
-    
+
     # copy template folder
     Copy-Item -Recurse -path $template -dest $folder
 
@@ -21,62 +21,62 @@ if (-not (Test-Path $folder)) {
     "modify local cargo.toml"
     $toml = switch -Regex -File ".\cargo.toml" {
 
-        '^\s*name\s*=\s*"aoc_{year}_{day}_(.)"' { 
+        '^\s*name\s*=\s*"aoc_{year}_{day}_(.)"' {
             'name = "aoc_{0}_{1}_{2}"' -f $year, $day, $Matches.1
         }
 
-        '^\s*name = "advent-of-code"' { 
+        '^\s*name = "advent-of-code"' {
             'name = "{0}"' -f $folder
         }
 
-        'aoc_\d+_\d+' { 
+        'aoc_\d+_\d+' {
             $_ -replace 'aoc_\d+_\d+', $folder; # we already matched it, is there a way to not match twice for replace?
         }
         Default { $_ }
-    } 
+    }
     $toml | Set-Content ".\cargo.toml" -Force
 
     # modify lib.rs to have better names for test (maybe go the full way and simply replace all occurences?)
     "modify lib.rs"
     $lib = switch -Regex -File ".\src\lib.rs" {
 
-        # '^(.*)fn (part|aoc_\d+_\d+)_(.+)$' { 
+        # '^(.*)fn (part|aoc_\d+_\d+)_(.+)$' {
         #     '{2}fn {0}_{1}' -f $folder, $Matches.3, $Matches.1
         # }
-        
+
         # '^(.*)assert_eq!\(super::(part|aoc_\d+_\d+)_(.+)$' {
         #     '{2}assert_eq!(super::{0}_{1}' -f $folder, $Matches.3, $Matches.1
         # }
-        
+
         '^(.*)(https://adventofcode.com/\d+/day/\d+)(.*)$' {
             '{2}https://adventofcode.com/{0}/day/{1:00}{3}' -f $year, $day, $Matches.1, $Matches.3
         }
 
-        '(part|aoc_\d+_\d+)' { 
+        '(part|aoc_\d+_\d+)' {
             $_ -replace '(part|aoc_\d+_\d+)', $folder; # we already matched it, is there a way to not match twice for replace?
         }
-        
+
         Default { $_ }
-    } 
+    }
     $lib | Set-Content ".\src\lib.rs" -Force
 
     # rename binaries if needed
     if (Test-Path "./src/bin") {
         Push-Location "./src/bin"
 
-        foreach ( $p in ("aoc_yyyy_dd_a.rs", "aoc_yyyy_dd_b.rs")) { 
+        foreach ( $p in ("aoc_yyyy_dd_a.rs", "aoc_yyyy_dd_b.rs")) {
             if (Test-Path $p) {
                 $f = switch -Regex -File $p {
-                    'aoc_\d+_\d+' { 
+                    'aoc_\d+_\d+' {
                         $_ -replace 'aoc_\d+_\d+', $folder; # we already matched it, is there a way to not match twice for replace?
                     }
-                    
+
                     Default { $_ }
-                } 
+                }
                 $f | Set-Content $p -Force
-                
+
                 $newname = $p.Replace("yyyy", $year).Replace("dd", $day);
-                Rename-Item $p $newname;        
+                Rename-Item $p $newname;
             }
         }
 
@@ -86,15 +86,15 @@ if (-not (Test-Path $folder)) {
     if (Test-Path benches) {
         "modify benchmarks"
         $lib = switch -Regex -File ".\benches\benchmarks.rs" {
-            'aoc_\d+_\d+' { 
+            'aoc_\d+_\d+' {
                 $_ -replace 'aoc_\d+_\d+', $folder; # we already matched it, is there a way to not match twice for replace?
             }
-            
+
             Default { $_ }
-        } 
+        }
         $lib | Set-Content ".\benches\benchmarks.rs" -Force
     }
-    
+
     Pop-Location
 }
 
@@ -124,16 +124,16 @@ if (Test-Path $folder) {
 # todo: add term_viz
 # todo: add viz
 
-# do not: submit result, I want to get it first hand 
+# do not: submit result, I want to get it first hand
 
 
-# all preparation done, add it to 
+# all preparation done, add it to
 git add .
 
 Pop-Location
 
 #open in editor
-code . ".\$folder\src\lib.rs"
+zed . ".\$folder\src\lib.rs"
 
 # start watching (better in code terminal?) (some conflicts with vscode )
 #cargo watch -x "test -p $folder --release -- --nocapture"

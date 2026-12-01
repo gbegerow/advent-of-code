@@ -13,8 +13,7 @@ bitvec = { workspace = true }
 regex = { workspace = true }
 ndarray = { workspace = true }
 ndarray-linalg = { workspace = true }
-# Environment Z3_LIBRARY_PATH_OVERRIDE must point to bin and  Z3_SYS_Z3_HEADER to include
-# z3 = { workspace = true }
+z3 = { workspace = true }
 
 
 # terminal visualization dependcies
