@@ -4,6 +4,7 @@ members = ["aoc_*"] # changed to wildcard
 
 [workspace.dependencies]
 ahash = "0.8.12"
+foldhash = "0.2.0"
 itertools = "0.15.0"
 rstest = "0.28.0"
 num = "0.4.3"
@@ -81,3 +82,6 @@ opt-level = 'z'
 lto = true
 codegen-units = 1
 panic = "abort"
+
+[cargo.lints]
+unused_imports = "allow"
