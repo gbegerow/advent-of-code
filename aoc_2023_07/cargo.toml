@@ -6,3 +6,6 @@ edition = "2024"
 
 [dependencies]
 rstest = {workspace=true}
+
+[lints]
+workspace = true

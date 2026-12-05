@@ -48,3 +48,7 @@ name = "aoc_2024_03_b"
 name = "aoc_2024_03_bench"
 path = "benches/benchmarks.rs"
 harness = false
+
+[lints]
+workspace = true
+

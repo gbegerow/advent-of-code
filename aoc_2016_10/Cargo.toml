@@ -12,3 +12,7 @@ petgraph = { workspace = true, optional = true }
 [features]
 #default = ["graph"]
 graph = ["dep:petgraph"]
+
+[lints]
+workspace = true
+

@@ -38,3 +38,7 @@ tracing-subscriber = { workspace = true }
 
 # [[bin]]
 # name = "aoc_{year}_{day}_b"
+
+[lints]
+workspace = true
+

@@ -14,3 +14,7 @@ num = { workspace = true }
 divan = { workspace = true }
 rstest = { workspace = true }
 test-log = { workspace = true }
+
+[lints]
+workspace = true
+

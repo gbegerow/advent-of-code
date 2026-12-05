@@ -51,3 +51,7 @@ viz = ["minifb"]
 name = "aoc_2015_06_bench"
 path = "benches/benchmarks.rs"
 harness = false
+
+[lints]
+workspace = true
+

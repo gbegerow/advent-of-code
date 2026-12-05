@@ -37,3 +37,7 @@ name = "aoc_2024_1_a"
 
 [[bin]]
 name = "aoc_2024_1_b"
+
+[lints]
+workspace = true
+
