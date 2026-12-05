@@ -83,5 +83,6 @@ lto = true
 codegen-units = 1
 panic = "abort"
 
-[cargo.lints]
-unused_imports = "allow"
+[workspace.lints.cargo]
+unused_workspace_dependencies = "allow"
+missing_lints_inheritance = "allow"
