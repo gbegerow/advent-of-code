@@ -79,6 +79,8 @@ pub fn aoc_2026_02_b(input: &str) -> std::result::Result<usize, Box<dyn Error>> 
         .iter()
         .map(|c| *c)
         .collect::<Vec<_>>();
+    // just hardcode the sort order.
+    // Could be build by start wirh r, then code with max distance which is not used yet
     code.sort_unstable_by_key(|c| match c {
         b'r' => 0,
         b'v' => 1,
