@@ -10,3 +10,7 @@ memoize = {workspace=true}
 rstest = {workspace=true}
 itertools = {workspace=true}
 
+
+[lints]
+workspace = true
+

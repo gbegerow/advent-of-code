@@ -7,3 +7,7 @@ edition = "2024"
 [dependencies]
 regex = "1"
 crossterm = "0.25"
+
+[lints]
+workspace = true
+

@@ -7,3 +7,7 @@ edition = "2024"
 [dependencies]
 petgraph = "0.6.2"
 regex = "1"
+
+[lints]
+workspace = true
+

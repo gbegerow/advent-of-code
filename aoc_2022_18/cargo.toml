@@ -16,3 +16,7 @@ build-visualise = ["bevy", "bevy_panorbit_camera"]
 #cargo run --features build-visualise --bin visualize
 name = "visualize"
 required-features = ["build-visualise"]
+
+[lints]
+workspace = true
+

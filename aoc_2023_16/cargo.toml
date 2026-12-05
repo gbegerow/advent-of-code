@@ -13,3 +13,7 @@ ratatui = {workspace = true, optional=true}
 default=["viz"]
 viz=["dep:crossterm","dep:ratatui"]
 
+
+[lints]
+workspace = true
+

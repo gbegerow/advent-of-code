@@ -8,3 +8,7 @@ edition = "2024"
 nom = "7.1"
 # bitvec = "1"
 #num-bigint = "0.4"
+
+[lints]
+workspace = true
+

@@ -7,3 +7,7 @@ edition = "2024"
 [dependencies]
 lazy_static="1.4.0"
 minifb = "0.28.0"
+
+[lints]
+workspace = true
+
