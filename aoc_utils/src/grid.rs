@@ -7,6 +7,7 @@ use glam::IVec2;
 /// TODO: Add trait for parsing and displaying certain values / Positions
 /// TODO: Create display implementations for bevy and Ratatui
 use std::{
+    error::Error,
     fmt::Display,
     ops::{Index, IndexMut},
     str::FromStr,
@@ -284,6 +285,14 @@ fn get_knights_moves() -> Vec<IVec2> {
 #[derive(Debug, PartialEq, Eq)]
 pub struct ParseGridError;
 
+impl Error for ParseGridError {}
+
+impl Display for ParseGridError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "ParseGridError")
+    }
+}
+
 impl<T> FromStr for Grid<T>
 where
     T: TryFrom<char>,
@@ -366,11 +375,15 @@ where
         }
 
         let width = self.width; // .saturating_sub(1);
-        let cursor = if self.cursor != IVec2::MIN { self.to_index(self.cursor) } else { None };
+        let cursor = if self.cursor != IVec2::MIN {
+            self.to_index(self.cursor)
+        } else {
+            None
+        };
         // grid
         for (index, c) in self.values.iter().enumerate() {
             //todo: if this is cursor pos we maybe change color
-            if  Some(index) != cursor {
+            if Some(index) != cursor {
                 write!(f, "{}", c)?;
             } else {
                 // info!("Cursor at index {} pos {}", index, self.cursor);
