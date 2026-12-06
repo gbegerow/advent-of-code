@@ -8,7 +8,10 @@ edition = "2024"
 aoc_utils = { path = "../aoc_utils" }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+<<<<<<< HEAD
 glam = { workspace = true }
+=======
+>>>>>>> a8c43c3e413c82a4f565f8993c4863ec2a88be0c
 
 # terminal visualization dependcies
 # crossterm = { workspace = true, optional = true }
@@ -49,6 +52,9 @@ test-log = { workspace = true }
 name = "aoc_2026_03_bench"
 path = "benches/benchmarks.rs"
 harness = false
+<<<<<<< HEAD
 
 [lints]
 workspace = true
+=======
+>>>>>>> a8c43c3e413c82a4f565f8993c4863ec2a88be0c

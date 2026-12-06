@@ -48,7 +48,10 @@ test-log = { workspace = true }
 name = "aoc_2026_04_bench"
 path = "benches/benchmarks.rs"
 harness = false
+<<<<<<< HEAD
 
 [lints]
 workspace = true
 
+=======
+>>>>>>> a8c43c3e413c82a4f565f8993c4863ec2a88be0c
