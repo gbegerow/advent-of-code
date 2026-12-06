@@ -43,9 +43,9 @@ fn count_sqares(input: &str, grid_aligned: bool) -> Result<usize, Box<dyn Error>
             // pos = upper left, p2 = upper right,
             // p3 = lower left = (pos.x, pos.y + d.x)(aligned) = pos.x -d.y, pos.y + d.x
             let p3 = IVec2::new(p1.x - d.y, p1.y + d.x);
-            // p4 = lower right = (pox.x + d.x, pos.y + d.x) (aligned) = p3.x -d.y, p3.y + d.x
-            let p4 = IVec2::new(p3.x - d.y, p3.y + d.x);
-            println!("test: {p1}, {p2}, {p3}, {p4}");
+            // p4 = lower right = (pox.x + d.x, pos.y + d.x) (aligned) = p3 + d
+            let p4 = p3 + d;
+            // println!("test: {p1}, {p2}, {p3}, {p4}");
 
             // p3 and p4 must be `#`
             if let Some(lower_left) = grid.get(p3)
@@ -55,7 +55,7 @@ fn count_sqares(input: &str, grid_aligned: bool) -> Result<usize, Box<dyn Error>
             {
                 // found a square
                 count += 1;
-                println!("square {count}: {p1}, {p2}, {p3}, {p4}");
+                // println!("square {count}: {p1}, {p2}, {p3}, {p4}");
             }
         }
     }
@@ -112,7 +112,7 @@ mod tests {
 
     #[test]
     fn aoc_2026_03_b() {
-        assert_eq!(super::aoc_2026_03_b(super::INPUT).unwrap(), 0);
+        assert_eq!(super::aoc_2026_03_b(super::INPUT).unwrap(), 1620);
     }
 
     const TEST_INPUT: &'static [&'static str] = &[
