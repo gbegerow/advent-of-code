@@ -1,7 +1,6 @@
 // #[allow(dead_code)]
 /* Find the task under https://adventofcode.com/2026/day/05
     Solution idea:
-<<<<<<< HEAD
     BFS, Start 0, apply every op
     Memoiz result
     Sum of set level 3 result
@@ -115,28 +114,6 @@ pub fn aoc_2026_05_a(input: &str) -> std::result::Result<usize, Box<dyn Error>> 
 #[tracing::instrument]
 pub fn aoc_2026_05_b(input: &str) -> std::result::Result<usize, Box<dyn Error>> {
     calculate(input, 99)
-=======
-
-*/
-// use aoc_utils::grid::Grid;
-use std::{error::Error, num::ParseIntError, result::Result};
-
-#[tracing::instrument]
-pub fn aoc_2026_05_a(input: &str) -> std::result::Result<usize, Box<dyn Error>> {
-    //
-    // let grid = input.parse::<Grid<char>>().expect("valid grid");
-    // let x =input.trim().lines().map(|l| .... )
-    // for line in input.trim().lines() {
-    //     //
-    // }
-    Ok(0)
-}
-
-#[tracing::instrument]
-pub fn aoc_2026_05_b(_input: &str) -> std::result::Result<usize, Box<dyn Error>> {
-    // -> std::result::Result<usize, Box<dyn Error>>
-    Ok(0)
->>>>>>> a8c43c3e413c82a4f565f8993c4863ec2a88be0c
 }
 
 pub const INPUT: &str = include_str!("input.txt");
@@ -146,37 +123,24 @@ mod tests {
     use rstest::rstest;
 
     #[rstest]
-<<<<<<< HEAD
     #[case(TEST_INPUT, 4268)]
-=======
-    #[case(TEST_INPUT, 0)]
->>>>>>> a8c43c3e413c82a4f565f8993c4863ec2a88be0c
     fn aoc_2026_05_a_example(#[case] input: &str, #[case] expected: usize) {
         assert_eq!(super::aoc_2026_05_a(input).unwrap(), expected);
     }
 
     #[test]
     fn aoc_2026_05_a() {
-<<<<<<< HEAD
         assert_eq!(super::aoc_2026_05_a(super::INPUT).unwrap(), 21505);
     }
 
     #[rstest]
     #[case(TEST_INPUT, 35332647)]
-=======
-        assert_eq!(super::aoc_2026_05_a(super::INPUT).unwrap(), 0);
-    }
-
-    #[rstest]
-    #[case(TEST_INPUT, 0)]
->>>>>>> a8c43c3e413c82a4f565f8993c4863ec2a88be0c
     fn aoc_2026_05_b_example(#[case] input: &str, #[case] expected: usize) {
         assert_eq!(super::aoc_2026_05_b(input).unwrap(), expected);
     }
 
     #[test]
     fn aoc_2026_05_b() {
-<<<<<<< HEAD
         assert_eq!(super::aoc_2026_05_b(super::INPUT).unwrap(), 39105514);
     }
 
@@ -202,12 +166,6 @@ mod tests {
     }
 
     const TEST_INPUT: &str = "[9] [*9] [/2] [1->9] [oct] [bksp]";
-=======
-        assert_eq!(super::aoc_2026_05_b(super::INPUT).unwrap(), 0);
-    }
-
-    const TEST_INPUT: &str = "";
->>>>>>> a8c43c3e413c82a4f565f8993c4863ec2a88be0c
 
     #[allow(dead_code)]
     const TEST_INPUT_2: &str = "";
