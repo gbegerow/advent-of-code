@@ -9,7 +9,11 @@
     This is an undirected graph, but input is given as directed (really? does this hold up in part 2?)
 
     Do we need to layout? Middle = equal distance to edge nodes in 4 directions
-
+    This is a grid, but it is complete? Make it an ungraph and check.
+    we need 4 nodes with 2 edges,
+    number of edge nodes with 3 edges must be divisible by 4
+    just walk |edge| / 2 steps from corner and then again at 90°
+    We must reach middle from all 4 corners that way.
 
     make dot from input:
     Surround instructions by "digraph {", replace - wth ->, append "}"
@@ -21,14 +25,16 @@
 // use aoc_utils::grid::Grid;
 use std::{error::Error, num::ParseIntError, result::Result};
 
+type Id = u16;
+type Adjacencies = Vec<[Id;4]>;
+
+struct Graph {
+    adjacancies: Adjacencies,
+}
+
 #[tracing::instrument]
 pub fn aoc_2026_06_a(input: &str) -> std::result::Result<usize, Box<dyn Error>> {
-    //
-    // let grid = input.parse::<Grid<char>>().expect("valid grid");
-    // let x =input.trim().lines().map(|l| .... )
-    // for line in input.trim().lines() {
-    //     //
-    // }
+    let g: Adjacencies =input.trim().lines().map(|l| .... )
     Ok(0)
 }
 

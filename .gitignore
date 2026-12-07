@@ -15,3 +15,4 @@ input.dot
 
 # override global ignore of bin
 !**/src/bin/  
+aoc_2026_07/output.svg
