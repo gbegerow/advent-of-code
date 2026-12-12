@@ -16,37 +16,46 @@ use nom::{
     sequence::{delimited, preceded, separated_pair},
 };
 use std::{error::Error, io};
+use tracing::warn;
 
 #[derive(Debug, Clone, Copy)]
 enum ExpressionType<'a> {
     At(IVec2),
     From(IVec2, &'a str),
     Between(&'a str, &'a str),
+    Mirrored(&'a str, &'a str),
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 struct Expression<'a> {
     id: &'a str,
-    exp: ExpressionType<'a>,
+    // allow multiple expressiontypes per id
+    exp: Vec<ExpressionType<'a>>,
 }
 
 impl<'a> Expression<'a> {
     fn at(id: &'a str, p: IVec2) -> Self {
         Expression {
             id,
-            exp: ExpressionType::At(p),
+            exp: vec![ExpressionType::At(p)],
         }
     }
     fn from(id: &'a str, p: IVec2, a: &'a str) -> Self {
         Expression {
             id,
-            exp: ExpressionType::From(p, a),
+            exp: vec![ExpressionType::From(p, a)],
         }
     }
     fn between(id: &'a str, a: &'a str, b: &'a str) -> Self {
         Expression {
             id,
-            exp: ExpressionType::Between(a, b),
+            exp: vec![ExpressionType::Between(a, b)],
+        }
+    }
+    fn mirrored(id: &'a str, pivot: &'a str, other_side: &'a str) -> Self {
+        Expression {
+            id,
+            exp: vec![ExpressionType::Mirrored(pivot, other_side)],
         }
     }
 }
@@ -55,40 +64,91 @@ type ExpressionTree<'a> = HashMap<&'a str, Expression<'a>>;
 
 fn eval_all<'a>(expressions: &ExpressionTree<'a>) -> HashMap<&'a str, IVec2> {
     let mut cache = HashMap::new();
+    let mut current = Vec::new();
 
-    for &id in expressions.keys() {
-        eval_cached(id, expressions, &mut cache);
+    for _ in 1..5 {
+        for &id in expressions.keys() {
+            if let Some(_pos) = eval_cached(id, expressions, &mut cache, &mut current) {
+            } else {
+                warn!("Could not evaluate {id}");
+            };
+        }
     }
     cache
 }
 
 fn eval(id: &str, expressions: &ExpressionTree<'_>) -> Option<IVec2> {
     let mut cache = HashMap::new();
+    let mut current = Vec::new();
 
-    eval_cached(id, expressions, &mut cache)
+    eval_cached(id, expressions, &mut cache, &mut current)
 }
 
 fn eval_cached<'a>(
     id: &'a str,
     expressions: &ExpressionTree<'a>,
     cache: &mut HashMap<&'a str, IVec2>,
+    current: &mut Vec<&'a str>,
 ) -> Option<IVec2> {
+    // local function for evaluation so we still can use ?
+    fn eval_single_expression<'a>(
+        exp: &ExpressionType<'a>,
+        expressions: &ExpressionTree<'a>,
+        cache: &mut HashMap<&'a str, IVec2>,
+        current: &mut Vec<&'a str>,
+    ) -> Option<IVec2> {
+        match exp {
+            ExpressionType::At(p) => Some(*p),
+            ExpressionType::From(offset, a) => {
+                let a_pos = eval_cached(a, expressions, cache, current)?;
+                Some(a_pos + offset)
+            }
+            ExpressionType::Between(a, b) => {
+                let p1 = eval_cached(a, expressions, cache, current)?;
+                let p2 = eval_cached(b, expressions, cache, current)?;
+                Some(IVec2::new(p1.x.midpoint(p2.x), p1.y.midpoint(p2.y)))
+            }
+            ExpressionType::Mirrored(pivot, other) => {
+                let pivot_pos = eval_cached(pivot, expressions, cache, current)?;
+                let other_pos = eval_cached(other, expressions, cache, current)?;
+
+                // x.....pivot.....other
+                let d = other_pos - pivot_pos;
+                let p = pivot_pos - d;
+                Some(p)
+            }
+        }
+    }
+
+    // Check cache first
     if let Some(p) = cache.get(id) {
         return Some(*p);
     }
+
+    // Loop prevention, is this id already queried?
+    if current.contains(&id) {
+        warn!("Loop detected for {id}");
+        return None;
+    };
+    current.push(id);
+
+    // get the expression
     let expr = expressions.get(id)?;
 
-    let value = match &expr.exp {
-        ExpressionType::At(p) => *p,
-        ExpressionType::From(offset, a) => eval_cached(a, expressions, cache)? + *offset,
-        ExpressionType::Between(a, b) => {
-            let p1 = eval_cached(a, expressions, cache)?;
-            let p2 = eval_cached(b, expressions, cache)?;
-            IVec2::new(p1.x.midpoint(p2.x), p1.y.midpoint(p2.y))
+    // check every rule if it is resolvable and take the first value
+    for exp in &expr.exp {
+        if let Some(value) = eval_single_expression(&exp, expressions, cache, current) {
+            cache.insert(id, value);
+            if let Some(i) = current.pop()
+                && i == id
+            {
+                return Some(value);
+            } else {
+                panic!("Id {id} expected")
+            }
         }
-    };
-    cache.insert(id, value);
-    Some(value)
+    }
+    None
 }
 
 fn ivec(input: &str) -> IResult<&str, IVec2> {
@@ -109,6 +169,47 @@ fn expression(input: &str) -> IResult<&str, Expression<'_>> {
         )),
     )
     .parse(input)
+}
+
+fn add_alternate_rules(expressions: &mut ExpressionTree) {
+    let mut alternates = Vec::new();
+    // we need to support multiple rules for an id
+    // we can deduce expressions from other expressions
+    for Expression { id, exp: expr } in expressions.values() {
+        for exp in expr {
+            match exp {
+                ExpressionType::From(offset, a) => {
+                    alternates.push(Expression::from(a, -offset, id));
+                }
+                ExpressionType::Between(a, b) => {
+                    // id is the pivot, any of the other can be found
+                    alternates.push(Expression::mirrored(a, id, b));
+                    alternates.push(Expression::mirrored(b, id, a));
+                }
+                _ => { /* ignrore at and mirrored */ }
+            };
+        }
+    }
+
+    println!(
+        "expressions: {}, alternates: {}",
+        expressions.len(),
+        alternates.len()
+    );
+    // add the new rules
+    for expression in alternates {
+        let target = expression.id;
+        let [ex, ..] = &expression.exp.as_slice() else {
+            panic!("invalid expression without expressiontype")
+        };
+        expressions
+            .entry(target)
+            .and_modify(|e| e.exp.push(*ex))
+            .or_insert(Expression {
+                id: target,
+                exp: vec![*ex],
+            });
+    }
 }
 
 fn parse(input: &str) -> IResult<&str, ExpressionTree<'_>> {
@@ -138,7 +239,7 @@ fn render_svg(items: &HashMap<&str, IVec2>, min: IVec2, max: IVec2) -> io::Resul
 
     for (id, IVec2 { x, y }) in items {
         svg.push_str(&format!(
-            r#"<circle cx="{x}" cy="{y}" r="4" fill="red" /><title>{x},{y}</title>
+            r#"<circle cx="{x}" cy="{y}" r="4" fill="red" ><title>{id}: {x},{y}</title></circle>
             <text x="{}" y="{}" font-family="sans-serif" font-size="12">{id}</text>"#,
             x + 6,
             y + 4
@@ -157,13 +258,24 @@ pub fn aoc_2026_07_a(input: &str) -> std::result::Result<IVec2, Box<dyn Error + 
 
 #[tracing::instrument]
 pub fn aoc_2026_07_b(input: &str) -> std::result::Result<IVec2, Box<dyn Error + '_>> {
-    let (_, expressions) = parse(input)?;
+    let (_, mut expressions) = parse(input)?;
     // they buried it under a **giant** X
     // there is no "X"
     // Ok(eval("X", &exps).expect("X not found"))
 
+    add_alternate_rules(&mut expressions);
+
     // calculate all positions, render and look for a giant x
+    // no X anywhere
     let positions = eval_all(&expressions);
+    // println!("{:?}", &positions);
+
+    println!(
+        "expressions: {}, positions: {}",
+        expressions.len(),
+        positions.len()
+    );
+    // expressions: 625, positions: 235
 
     let (min, max) = positions
         .values()
@@ -175,11 +287,18 @@ pub fn aoc_2026_07_b(input: &str) -> std::result::Result<IVec2, Box<dyn Error + 
             )
         });
 
-    // render for sanity control. No x to be seen, might be resolution problem
+    // render for sanity control. No x to be seen, might be resolution problem?
     render_svg(&positions, min, max)?;
 
     // programatic: check slope for cluster of 5 points? Do we need long lines aka more points? Is the center of the X part of positions?
-    Ok(IVec2::ZERO)
+
+    // BH is between X and QDFJQ
+    // can we deduce X if we know BH and QDFJQ? yes, vector from BH to QDFJQ mirrored
+    // C is -91,+60 from D
+    // also means D is +91,-60 from C
+    // on parse insert the alternate instructions, need "X is mirrored of QDFJQ on BH"  x = BH - (QDFJQ - BH) (?)
+
+    Ok(IVec2::new(-1, -1))
 }
 
 pub const INPUT: &str = include_str!("input.txt");
