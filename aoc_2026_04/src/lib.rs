@@ -23,7 +23,7 @@
     no time today
 */
 
-use foldhash::HashSet;
+use foldhash::{HashMap, HashMapExt};
 use std::error::Error;
 
 fn match_pattern(pattern: &str, barcode: &str) -> bool {
@@ -34,45 +34,59 @@ fn match_pattern(pattern: &str, barcode: &str) -> bool {
         .all(|(c, p)| c == '?' || c == p)
 }
 
+fn get_indices(barcode: &str) -> HashMap<char, Vec<usize>> {
+    // collect all indices of letter
+    let mut alphabet = HashMap::new();
+    for (index, c) in barcode.char_indices() {
+        if c == '?' {
+            continue;
+        }
+        alphabet.entry(c).or_insert(Vec::new()).push(index)
+    }
+    alphabet
+}
+
 fn calc(barcode: &str) -> usize {
-    // keep the original order,
-    // maybe we need all indices of a letter? Either all or none. all
-    let alphabet = barcode
-        .chars()
-        .enumerate()
-        .filter(|(_, c)| *c != '?')
-        // char is key, (one) index is value
-        .map(|(_i, c)| c)
-        .collect::<HashSet<_>>();
-    println!("{barcode} -> {alphabet:?}");
+    let alphabet = get_indices(barcode);
+
+    // println!("{barcode} -> {alphabet:?}");
     // No or only one letter => 1
     if alphabet.len() <= 1 {
         return 1;
     }
-    let letters = alphabet.iter().copied().collect::<Vec<_>>();
-    let base = letters.len();
-    let mut pattern = String::with_capacity(alphabet.len() * 3);
 
-    // Just go with all permutation of alphabet.
-    // We cannot reject on position
-    // we can validate, every letter from alphabet is at least once in pattern at a position index % len
-    // but it might be simpler and faster to just check for match. Or not for part 2
-    for pattern_len in alphabet.len()..barcode.len() + 1 {
-        let total_variations = base.pow(pattern_len as u32);
+    // barcode is permutation of alphabet, no repeat possible
+    if alphabet.len() == barcode.len() {
+        return barcode.len();
+    }
 
-        // we need all(?) variations of alphabet with pattern_len length
-        for mut i in 0..total_variations {
-            // convert number at base to pattern
-            pattern.clear();
-            for _index in 0..pattern_len {
-                let letter_idx = i % base;
-                pattern.push(letters[letter_idx]);
-                i /= base;
+    // exists a length where all index % length are unique between letters?
+    // it should be necessary and (maybe) sufficient to match
+    'outer: for len in alphabet.len()..barcode.len() + 1 {
+        let mut pattern: Vec<char> = (0..len).map(|_| '?').collect();
+
+        for (c, indices) in &alphabet {
+            for i in indices {
+                let index = i % len;
+                // index is free
+                if pattern[index] == '?' {
+                    pattern[index] = *c;
+                }
+                // expected c, non unique index found
+                else if pattern[index] != *c {
+                    continue 'outer;
+                }
             }
+        }
 
-            if match_pattern(&pattern, barcode) {
-                return pattern_len;
-            }
+        // if we come here, pattern should match
+        // test it
+        let str_pattern = pattern.iter().collect::<String>();
+        if match_pattern(&str_pattern, barcode) {
+            println!("Matching pattern: {str_pattern} #{len}");
+            return len;
+        } else {
+            println!("All unique but not matching: {str_pattern}");
         }
     }
 
@@ -88,7 +102,10 @@ pub fn aoc_2026_04_a(input: &str) -> std::result::Result<usize, Box<dyn Error>> 
 
 #[tracing::instrument]
 pub fn aoc_2026_04_b(input: &str) -> std::result::Result<usize, Box<dyn Error>> {
-    let all = input.trim().lines().collect::<String>();
+    let all = input
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect::<String>();
 
     Ok(calc(all.as_str()))
 }
@@ -126,7 +143,7 @@ mod tests {
 
     #[test]
     fn aoc_2026_04_b() {
-        assert_eq!(super::aoc_2026_04_b(super::INPUT).unwrap(), 0);
+        assert_eq!(super::aoc_2026_04_b(super::INPUT).unwrap(), 1605);
     }
 
     #[rstest]
